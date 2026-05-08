@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Budget &amp; Savings Planner — Kairos Destinara</title>
   <script>
-    // Suppress Babel development warning — this is intentional in-browser use
     const _cw = console.warn.bind(console);
     console.warn = function(...args) {
       if (args[0] && typeof args[0] === 'string' && args[0].includes('Babel')) return;
@@ -173,10 +172,54 @@ body, .root { font-family: 'Abhaya Libre', Georgia, serif; background: #FAFAF8; 
 .prog-wrap { height: 3px; background: rgba(255,255,255,0.15); flex-shrink: 0; }
 .prog-fill { height: 3px; background: #bb9c9e; transition: width .4s ease; }
 
-@media (max-width: 600px) {
+/* ── Desktop layout ───────────────────────────── */
+@media (min-width: 600px) {
+  /* Expense two-column */
+  .expense-layout { display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start; }
+  .expense-left {}
+  .expense-right { position: sticky; top: 80px; }
+  .nav { padding: 12px 40px; }
+  .ph  { padding: 22px 40px 18px; }
+  .ph .pt { font-size: 26px; }
+  .pb  { padding: 28px 40px; gap: 20px; }
+  .curr-note { margin: 0; }
+  .qcard { padding: 18px 22px; }
+  .qtext { font-size: 16px; }
+
+  /* Two-column question layout on setup page */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* Wider expense rows */
+  .erow { padding: 12px 0; }
+  .elabel { font-size: 14px; }
+  .einp { width: 120px; font-size: 22px; }
+
+  /* Summary grid: 4-up on desktop */
+  .sgrid { grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* Wider write boxes */
+  .wpta { font-size: 14px; min-height: 90px; }
+
+  /* fsage and fwhite side by side on desktop */
+  .bottom-row { display: flex; flex-direction: row; }
+  .fsage { flex: 2; padding: 32px 40px; }
+  .fwhite { flex: 1; display: flex; align-items: center; justify-content: center; padding: 32px 28px; }
+
+  /* Wider it quote */
+  .it { font-size: 13.5px; }
+
+  /* Detect badge inline */
+  .detect { display: inline-flex; margin-top: 10px; }
+}
+
+/* ── Mobile layout ────────────────────────────── */
+@media (max-width: 599px) {
   .ph, .pb, .fsage, .fwhite { padding-left: 18px; padding-right: 18px; }
   .nav { padding: 8px 14px; }
   .sgrid { grid-template-columns: 1fr; }
+  .two-col { display: flex; flex-direction: column; gap: 14px; }
+  .bottom-row { display: flex; flex-direction: column; }
+  .expense-layout { display: flex; flex-direction: column; gap: 14px; }
 }
 `;
 
@@ -292,7 +335,7 @@ function BudgetPlanner() {
   };
 
   return (
-    <div style={{ display:"flex", flexDirection:"column", minHeight:"100vh", maxWidth:480, margin:"0 auto", background:"#FFFFFF" }}>
+    <div style={{ display:"flex", flexDirection:"column", minHeight:"100vh", width:"100%", background:"#FFFFFF" }}>
       <style>{STYLE}</style>
 
       <div className="nav">
@@ -317,6 +360,7 @@ function BudgetPlanner() {
         <div className="pb">
           <div className="it">You don't need to have it all figured out. You just need to start putting numbers to the dream.</div>
 
+          <div className="two-col">
           <div className="qcard">
             <div className="qlabel">Question 1 of 5</div>
             <div className="qtext">Where do you currently live?</div>
@@ -380,6 +424,7 @@ function BudgetPlanner() {
               </div>
             )}
           </div>
+          </div>{/* end two-col */}
 
           <div className="qcard">
             <div className="qlabel">Question 5 of 5</div>
@@ -444,31 +489,33 @@ function BudgetPlanner() {
             </a>
           </div>
 
-          <div>
-            <div className="sec-label" style={{marginBottom:10}}>Monthly expenses in {currName} ({sym})</div>
-            {EXPENSE_ROWS.map(row => (
-              <div className="erow" key={row.key}>
-                <div className="elabel">
-                  {row.label}
-                  <span className="esub">{row.sub}</span>
+          <div className="expense-layout">
+            <div className="expense-left">
+              <div className="sec-label" style={{marginBottom:10}}>Monthly expenses in {currName} ({sym})</div>
+              {EXPENSE_ROWS.map(row => (
+                <div className="erow" key={row.key}>
+                  <div className="elabel">
+                    {row.label}
+                    <span className="esub">{row.sub}</span>
+                  </div>
+                  <input className="einp" type="number" placeholder="0"
+                    value={expenses[row.key]}
+                    onChange={e=>setExpenses(ex=>({...ex,[row.key]:e.target.value}))}/>
                 </div>
-                <input className="einp" type="number" placeholder="0"
-                  value={expenses[row.key]}
-                  onChange={e=>setExpenses(ex=>({...ex,[row.key]:e.target.value}))}/>
-              </div>
-            ))}
-          </div>
-
-          {totalMonthly > 0 && (
-            <div style={{background:"#f9f0f1",padding:"12px 14px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-              <div className="sec-label">Monthly total</div>
-              <div style={{fontFamily:"'Sacramento', cursive",fontSize:28,color:"#2C2C2C"}}>{fmt(totalMonthly)}</div>
+              ))}
             </div>
-          )}
-
-          <div className="tip">
-            <div className="tip-label">Not sure what to put?</div>
-            <div className="tip-text">Research one number and estimate the rest. You can always refine it later. The act of filling it in is what matters right now.</div>
+            <div className="expense-right">
+              {totalMonthly > 0 && (
+                <div style={{background:"#f9f0f1",padding:"14px 16px",marginBottom:12}}>
+                  <div className="sec-label" style={{marginBottom:6}}>Monthly total</div>
+                  <div style={{fontFamily:"'Sacramento', cursive",fontSize:36,color:"#2C2C2C",lineHeight:1}}>{fmt(totalMonthly)}</div>
+                </div>
+              )}
+              <div className="tip" style={{marginTop:0}}>
+                <div className="tip-label">Not sure what to put?</div>
+                <div className="tip-text">Research one number and estimate the rest. You can always refine it later. The act of filling it in is what matters right now.</div>
+              </div>
+            </div>
           </div>
 
           <div className="wp">
